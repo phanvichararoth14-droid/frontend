@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GlowCare</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #fdf0f3;
+    margin: 0;
+    padding: 20px;
+}
+.box {
+    max-width: 1000px;
+    margin: 0 auto;
+    background: #fff;
+    padding: 20px;
+    border: 1px solid #e6cdd5;
+}
+h1 {
+    text-align: center;
+    color: #a9506f;
+    margin-bottom: 0;
+}
+.sub {
+    text-align: center;
+    color: #777;
+    margin-top: 5px;
+}
+h2 {
+    color: #a9506f;
+}
+label {
+    display: block;
+    margin-top: 10px;
+    margin-bottom: 3px;
+}
+input, select {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #bbb;
+    font-size: 14px;
+}
+button {
+    padding: 8px 14px;
+    border: none;
+    color: white;
+    cursor: pointer;
+    margin-top: 12px;
+}
+#submitBtn { background: #a9506f; }
+#cancelBtn { background: #777; margin-left: 5px; }
+.editBtn { background: #4c8a6e; margin-top: 0; }
+.delBtn { background: #c95a5a; margin-top: 0; }
+.tableWrap {
+    overflow-x: auto;
+}
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    min-width: 700px;
+}
+th, td {
+    border: 1px solid #ddd;
+    padding: 8px;
+    text-align: center;
+}
+th {
+    background: #f3d9e2;
+}
+.hidden {
+    display: none;
+}
+</style>
+</head>
+<body>
+<div class="box">
+    <h1>GlowCare</h1>
+    <p class="sub">Skincare product manager</p>
+    <h2 id="formTitle">Add a product</h2>
+    <form id="productForm">
+        <label>Product name</label>
+        <input type="text" id="productName" required>
+        <label>Brand</label>
+        <input type="text" id="brand" required>
+        <label>Category</label>
+        <select id="category" required>
+            <option value="">-- choose --</option>
+            <option>Cleanser</option>
+            <option>Toner</option>
+            <option>Serum</option>
+            <option>Moisturizer</option>
+            <option>Sunscreen</option>
+        </select>
+        <label>Skin type</label>
+        <select id="skinType" required>
+            <option value="">-- choose --</option>
+            <option>Oily</option>
+            <option>Dry</option>
+            <option>Combination</option>
+            <option>Sensitive</option>
+            <option>Normal</option>
+            <option>All Skin Types</option>
+        </select>
+        <label>Price ($)</label>
+        <input type="number" id="price" min="0" step="0.01" required>
+        <label>Stock</label>
+        <input type="number" id="stock" min="0" step="1" required>
+        <button type="submit" id="submitBtn">Add Product</button>
+        <button type="button" id="cancelBtn" class="hidden" onclick="cancelEdit()">Cancel</button>
+    </form>
+    <h2>Product list</h2>
+    <div class="tableWrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Brand</th>
+                    <th>Category</th>
+                    <th>Skin type</th>
+                    <th>Price</th>
+                    <th>Stock</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="productTable"></tbody>
+        </table>
+    </div>
+</div>
+<script>
+var products = [
+    { id: 1, name: "Hydrating Cleanser", brand: "CeraVe", category: "Cleanser", skinType: "Dry", price: 15, stock: 20 },
+    { id: 2, name: "Glow Serum", brand: "Anua", category: "Serum", skinType: "Sensitive", price: 18, stock: 15 },
+    { id: 3, name: "Daily Sunscreen", brand: "Beauty of Joseon", category: "Sunscreen", skinType: "All Skin Types", price: 16, stock: 30 },
+    { id: 4, name: "Moisturizing Cream", brand: "Neutrogena", category: "Moisturizer", skinType: "Normal", price: 12, stock: 25 },
+    { id: 5, name: "Balancing Toner", brand: "Klairs", category: "Toner", skinType: "Combination", price: 20, stock: 10 },
+    { id: 6, name: "Soothing Mask", brand: "Glow Recipe", category: "Mask", skinType: "Sensitive", price: 25, stock: 15 },
+    { id: 7, name: "Vitamin C Serum", brand: "The Ordinary", category: "Serum", skinType: "All Skin Types", price: 10, stock: 40 },
+    { id: 8, name: "Exfoliating Scrub", brand: "Paula's Choice", category: "Cleanser", skinType: "Oily", price: 22, stock: 18 },
+    { id: 9, name: "Hydrating Toner", brand: "Hada Labo", category: "Toner", skinType: "Dry", price: 14, stock: 22 },
+    { id: 10, name: "Night Repair Cream", brand: "Estée Lauder", category: "Moisturizer", skinType: "Normal", price: 30,  stock: 12 },
+    { id: 11, name: "Brightening Serum", brand: "Innisfree", category: "Serum", skinType: "All Skin Types", price: 19, stock: 20 }
+]
+var editId = null;
+var nextId = 12;
+function displayProducts() {
+    var table = document.getElementById("productTable");
+    var html = "";
+    for (var i = 0; i < products.length; i++) {
+        var p = products[i];
+        html += "<tr>";
+        html += "<td>" + p.id + "</td>";
+        html += "<td>" + p.name + "</td>";
+        html += "<td>" + p.brand + "</td>";
+        html += "<td>" + p.category + "</td>";
+        html += "<td>" + p.skinType + "</td>";
+        html += "<td>$" + p.price.toFixed(2) + "</td>";
+        html += "<td>" + p.stock + "</td>";
+        html += "<td>";
+        html += "<button class='editBtn' onclick='editProduct(" + p.id + ")'>Edit</button> ";
+        html += "<button class='delBtn' onclick='deleteProduct(" + p.id + ")'>Delete</button>";
+        html += "</td>";
+        html += "</tr>";
+    }
+
+    table.innerHTML = html;
+}
+document.getElementById("productForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var name = document.getElementById("productName").value;
+    var brand = document.getElementById("brand").value;
+    var category = document.getElementById("category").value;
+    var skinType = document.getElementById("skinType").value;
+    var price = Number(document.getElementById("price").value);
+    var stock = Number(document.getElementById("stock").value);
+    if (editId == null) {
+        products.push({
+            id: nextId,
+            name: name,
+            brand: brand,
+            category: category,
+            skinType: skinType,
+            price: price,
+            stock: stock
+        });
+        nextId++;
+        alert("Product added!");
+    } else {
+        for (var i = 0; i < products.length; i++) {
+            if (products[i].id == editId) {
+                products[i].name = name;
+                products[i].brand = brand;
+                products[i].category = category;
+                products[i].skinType = skinType;
+                products[i].price = price;
+                products[i].stock = stock;
+            }
+        }
+        alert("Product updated!");
+    }
+    resetForm();
+    displayProducts();
+});
+function editProduct(id) {
+    for (var i = 0; i < products.length; i++) {
+        if (products[i].id == id) {
+            var p = products[i];
+            document.getElementById("productName").value = p.name;
+            document.getElementById("brand").value = p.brand;
+            document.getElementById("category").value = p.category;
+            document.getElementById("skinType").value = p.skinType;
+            document.getElementById("price").value = p.price;
+            document.getElementById("stock").value = p.stock;
+        }
+    }
+    editId = id;
+    document.getElementById("submitBtn").textContent = "Update Product";
+    document.getElementById("formTitle").textContent = "Edit product";
+    document.getElementById("cancelBtn").classList.remove("hidden");
+    window.scrollTo(0, 0);
+}
+function deleteProduct(id) {
+    if (!confirm("Delete this product?")) {
+        return;
+    }
+    var newList = [];
+    for (var i = 0; i < products.length; i++) {
+        if (products[i].id != id) {
+            newList.push(products[i]);
+        }
+    }
+    products = newList;
+    if (editId == id) {
+        resetForm();
+    }
+    displayProducts();
+}
+function cancelEdit() {
+    resetForm();
+}
+function resetForm() {
+    editId = null;
+    document.getElementById("productForm").reset();
+    document.getElementById("submitBtn").textContent = "Add Product";
+    document.getElementById("formTitle").textContent = "Add a product";
+    document.getElementById("cancelBtn").classList.add("hidden");
+}
+displayProducts();
+</script>
+</body>
+</html>
